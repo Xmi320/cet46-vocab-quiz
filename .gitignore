@@ -1,0 +1,16 @@
+# 依赖与构建产物
+node_modules/
+*.log
+
+# 系统 / 编辑器杂项
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# 预览与临时文件
+preview-*.html
+probe.html
+shot-*.png
+anchor.txt

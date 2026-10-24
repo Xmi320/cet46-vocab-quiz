@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>四六级单词测验</title>
+<script>
+/* 首屏绘制前确定主题,避免深色闪一下 */
+(function () {
+  var t = null;
+  try { t = localStorage.getItem('vocabQuiz.theme.v1'); } catch (e) {}
+  if (t !== 'light' && t !== 'dark') {
+    t = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  }
+  document.documentElement.dataset.theme = t;
+})();
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%236d7cf6'/%3E%3Ctext x='32' y='43' font-size='30' font-family='Segoe UI,sans-serif' font-weight='700' fill='white' text-anchor='middle'%3EAa%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <button class="icon-btn" id="themeBtn" title="切换主题" aria-label="切换主题">
+      <svg class="ic ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+      </svg>
+      <svg class="ic ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4.2"/>
+        <path d="M12 2.5v2.2M12 19.3v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- ================= 设置页 ================= -->
+  <section id="screen-setup" class="screen active">
+    <header class="hero">
+      <div class="logo">Aa</div>
+      <h1>四六级单词测验</h1>
+      <p class="hero-sub">看中文选英文 · 看英文选中文 · 看音标拼写</p>
+    </header>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>选择词库</h2>
+        <span class="panel-note" id="poolNote"></span>
+      </div>
+      <div class="level-grid" id="levelGrid">
+        <button class="level-btn" data-level="cet4">
+          <span class="lv-name">四级</span>
+          <span class="lv-desc">CET-4</span>
+          <span class="lv-count" id="countCet4">— 词</span>
+        </button>
+        <button class="level-btn" data-level="cet6">
+          <span class="lv-name">六级</span>
+          <span class="lv-desc">CET-6</span>
+          <span class="lv-count" id="countCet6">— 词</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>题目数量</h2>
+        <span class="panel-note">5–100 题</span>
+      </div>
+      <div class="chips" id="countChips">
+        <button class="chip" data-count="10">10 题</button>
+        <button class="chip" data-count="20">20 题</button>
+        <button class="chip" data-count="30">30 题</button>
+        <button class="chip" data-count="50">50 题</button>
+        <label class="chip custom-chip">
+          <input id="customCount" type="number" min="5" max="100" step="1" placeholder="自定义" aria-label="自定义题目数量">
+        </label>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>题型</h2>
+        <span class="panel-note">可多选，轮流出现</span>
+      </div>
+      <div class="type-list">
+        <label class="type-row">
+          <span class="type-info">
+            <b>中 → 英</b>
+            <small>看中文释义，从 5 个英文单词里选正确的</small>
+          </span>
+          <input type="checkbox" class="switch" data-type="cn2en" checked>
+        </label>
+        <label class="type-row">
+          <span class="type-info">
+            <b>英 → 中</b>
+            <small>看英文单词和音标，从 5 个中文释义里选正确的</small>
+          </span>
+          <input type="checkbox" class="switch" data-type="en2cn" checked>
+        </label>
+        <label class="type-row">
+          <span class="type-info">
+            <b>中 → 拼写</b>
+            <small>看中文释义和音标，完整拼出英文单词</small>
+          </span>
+          <input type="checkbox" class="switch" data-type="spell" checked>
+        </label>
+      </div>
+    </div>
+
+    <button class="btn primary block" id="startBtn">开始测验</button>
+    <p class="history-line" id="historyLine"></p>
+  </section>
+
+  <!-- ================= 答题页 ================= -->
+  <section id="screen-quiz" class="screen">
+    <div class="hud">
+      <button class="icon-btn" id="quitBtn" title="退出测验" aria-label="退出测验">✕</button>
+      <div class="hud-mid">
+        <div class="hud-row">
+          <span id="qCounter">1 / 20</span>
+          <span class="timer" id="timer">00:00</span>
+        </div>
+        <div class="progress"><i id="progressFill"></i></div>
+      </div>
+      <span class="score-pill" id="scorePill">✓ 0</span>
+    </div>
+
+    <div class="question-card" id="questionCard">
+      <span class="q-badge" id="qBadge">中 → 英</span>
+      <div class="prompt" id="promptMain"></div>
+      <div class="phonetic" id="promptSub"></div>
+
+      <div class="options" id="options"></div>
+
+      <div class="spell-area hidden" id="spellArea">
+        <input id="spellInput" class="spell-input" type="text" autocomplete="off" autocapitalize="off"
+               autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="输入英文单词，回车检查">
+        <div class="spell-actions">
+          <button class="btn ghost sm" id="giveUpBtn">不会，看答案</button>
+          <button class="btn primary sm" id="checkBtn">检查</button>
+        </div>
+        <div class="feedback hidden" id="feedback"></div>
+      </div>
+
+      <div class="hint" id="hintLine"></div>
+    </div>
+  </section>
+
+  <!-- ================= 结果页 ================= -->
+  <section id="screen-result" class="screen">
+    <div class="result-head">
+      <div class="ring" id="ring" style="--p:0">
+        <div class="ring-inner">
+          <b id="accText">0%</b>
+          <small>正确率</small>
+        </div>
+      </div>
+      <div>
+        <h2 class="res-title" id="resTitle">测验完成</h2>
+        <p class="res-sub" id="resSub"></p>
+      </div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat"><b id="statCorrect">0/0</b><small>答对</small></div>
+      <div class="stat"><b id="statTime">0:00</b><small>用时</small></div>
+      <div class="stat"><b id="statAvg">0.0s</b><small>平均每题</small></div>
+    </div>
+
+    <div class="panel" id="breakdownPanel">
+      <div class="panel-head"><h2>题型表现</h2></div>
+      <div id="breakdownList"></div>
+    </div>
+
+    <div class="panel hidden" id="wrongPanel">
+      <div class="panel-head">
+        <h2>错题回顾</h2>
+        <span class="panel-note" id="wrongCount"></span>
+      </div>
+      <div class="wrong-list" id="wrongList"></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn primary" id="againBtn">再练一套</button>
+      <button class="btn ghost" id="retryWrongBtn">重练错题</button>
+      <button class="btn ghost" id="backBtn">返回设置</button>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="vocab-data.js"></script>
+<script src="quiz-core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
