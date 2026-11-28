@@ -27,6 +27,9 @@
     count: 20,
     customCount: false,
     types: ['cn2en', 'en2cn', 'spell'],
+    timed: false,
+    seconds: 7,
+    prevTypes: null,
     questions: [],
     idx: 0,
     answers: [],
@@ -34,6 +37,8 @@
     startedAt: 0,
     timerId: null,
     advanceTimer: null,
+    cdTimer: null,
+    cdEnd: 0,
   };
 
   /* ---------------- 工具 ---------------- */
@@ -87,9 +92,24 @@
       const t = s.types.filter((x) => TYPE_ORDER.includes(x));
       if (t.length) S.types = t;
     }
+    if (s.timed) {
+      S.timed = true;
+      S.prevTypes = S.types.slice();
+      S.types = S.types.filter((t) => t !== 'spell');
+      if (!S.types.length) S.types = ['cn2en', 'en2cn'];
+    }
+    if ([5, 7, 10].includes(s.seconds)) S.seconds = s.seconds;
   }
   function saveSettings() {
-    saveJSON(KEY_SETTINGS, { level: S.level, count: S.count, customCount: S.customCount, types: S.types });
+    saveJSON(KEY_SETTINGS, {
+      level: S.level,
+      count: S.count,
+      customCount: S.customCount,
+      // 限时模式下 S.types 不含拼写,这里保存用户完整的题型偏好
+      types: S.timed && S.prevTypes ? S.prevTypes : S.types,
+      timed: S.timed,
+      seconds: S.seconds,
+    });
   }
   function loadHistory() {
     const h = loadJSON(KEY_HISTORY, []);
@@ -145,6 +165,37 @@
     });
   }
 
+  function renderMode() {
+    $$('#modeChips .chip').forEach((c) => {
+      c.classList.toggle('active', c.dataset.mode === (S.timed ? 'timed' : 'normal'));
+    });
+    $('#cdOptions').classList.toggle('hidden', !S.timed);
+    $$('#cdOptions .chip').forEach((c) => {
+      c.classList.toggle('active', Number(c.dataset.seconds) === S.seconds);
+    });
+    const spell = document.querySelector('.switch[data-type="spell"]');
+    if (spell) {
+      spell.disabled = S.timed;
+      spell.closest('.type-row').classList.toggle('disabled', S.timed);
+    }
+  }
+
+  function setMode(timed) {
+    if (timed === S.timed) return;
+    if (timed) {
+      S.prevTypes = S.types.slice();
+      S.types = S.types.filter((t) => t !== 'spell');
+      if (!S.types.length) S.types = ['cn2en', 'en2cn'];
+      S.timed = true;
+    } else {
+      S.timed = false;
+      if (S.prevTypes && S.prevTypes.length) S.types = S.prevTypes.slice();
+    }
+    renderMode();
+    renderTypes();
+    saveSettings();
+  }
+
   function renderHistory() {
     const line = $('#historyLine');
     const hist = loadHistory();
@@ -175,10 +226,15 @@
       return;
     }
     const count = fixedWords && fixedWords.length ? fixedWords.length : S.count;
+    let types = S.types.slice();
+    if (S.timed) {
+      types = types.filter((t) => t !== 'spell');
+      if (!types.length) types = ['cn2en', 'en2cn'];
+    }
     const questions = C.buildTest({
       level: S.level,
       count: count,
-      types: S.types,
+      types: types,
       fixedWords: fixedWords || null,
     });
     if (!questions.length) {
@@ -191,6 +247,7 @@
     S.revealed = false;
     S.startedAt = performance.now();
     clearTimeout(S.advanceTimer);
+    stopCountdown();
     show('quiz');
     startTimer();
     renderQuestion();
@@ -219,6 +276,7 @@
     S.revealed = false;
     clearTimeout(S.advanceTimer);
     S.advanceTimer = null;
+    stopCountdown();
 
     $('#qCounter').textContent = `${S.idx + 1} / ${S.questions.length}`;
     $('#progressFill').style.width = `${(S.idx / S.questions.length) * 100}%`;
@@ -269,6 +327,13 @@
     card.style.animation = 'none';
     void card.offsetWidth;
     card.style.animation = '';
+
+    if (S.timed && (q.type === 'cn2en' || q.type === 'en2cn')) {
+      startCountdown();
+    } else {
+      stopCountdown();
+      $('#cdRow').classList.add('hidden');
+    }
   }
 
   function buildOptions(q) {
@@ -294,6 +359,7 @@
     if (S.revealed) return;
     const q = S.questions[S.idx];
     S.revealed = true;
+    stopCountdown();
     const correct = i === q.answerIndex;
     $$('#options .option').forEach((btn, idx) => {
       btn.classList.add('locked');
@@ -354,7 +420,54 @@
     }, ms);
   }
 
+  /* ---- 限时模式 ---- */
+  function startCountdown() {
+    stopCountdown();
+    const total = S.seconds * 1000;
+    S.cdEnd = performance.now() + total;
+    const row = $('#cdRow');
+    const fill = $('#cdFill');
+    const num = $('#cdNum');
+    row.classList.remove('hidden', 'danger');
+    const tick = () => {
+      const left = Math.max(0, S.cdEnd - performance.now());
+      fill.style.width = ((left / total) * 100).toFixed(1) + '%';
+      num.textContent = (left / 1000).toFixed(1) + 's';
+      row.classList.toggle('danger', left <= 2000);
+      if (left <= 0) {
+        stopCountdown();
+        timeUp();
+      }
+    };
+    tick();
+    S.cdTimer = setInterval(tick, 100);
+  }
+
+  function stopCountdown() {
+    if (S.cdTimer) clearInterval(S.cdTimer);
+    S.cdTimer = null;
+  }
+
+  function timeUp() {
+    if (S.revealed) return;
+    const q = S.questions[S.idx];
+    if (!q) return;
+    S.revealed = true;
+    S.answers.push({ type: q.type, word: q.word, given: '（超时）', correct: false });
+    $$('#options .option').forEach((btn, idx) => {
+      btn.classList.add('locked');
+      if (idx === q.answerIndex) btn.classList.add('correct');
+      else btn.classList.add('dim');
+    });
+    $('#options').classList.add('locked');
+    updateScore();
+    $('#hintLine').textContent = '⏱ 超时，按 Enter 继续';
+    toast('超时了');
+    scheduleAdvance(1500);
+  }
+
   function nextQuestion() {
+    stopCountdown();
     if (S.advanceTimer) {
       clearTimeout(S.advanceTimer);
       S.advanceTimer = null;
@@ -370,6 +483,7 @@
 
   function finish() {
     stopTimer();
+    stopCountdown();
     const elapsedMs = performance.now() - S.startedAt;
     $('#progressFill').style.width = '100%';
     const stats = C.summarize(S.answers, elapsedMs);
@@ -389,7 +503,8 @@
 
     const titles = pct >= 90 ? '太强了 🎉' : pct >= 70 ? '不错，继续保持' : pct >= 50 ? '还需巩固' : '从头再来一轮';
     $('#resTitle').textContent = titles;
-    $('#resSub').textContent = `${LEVELS[S.level].name}词库 · ${stats.total} 题`;
+    $('#resSub').textContent =
+      `${LEVELS[S.level].name}词库 · ${stats.total} 题` + (S.timed ? ` · 限时 ${S.seconds}s/题` : '');
     $('#statCorrect').textContent = `${stats.correct}/${stats.total}`;
     $('#statTime').textContent = fmtTime(stats.elapsedMs);
     $('#statAvg').textContent = (stats.avgMs / 1000).toFixed(1) + 's';
@@ -523,6 +638,18 @@
       });
     });
 
+    $$('#modeChips .chip').forEach((chip) => {
+      chip.addEventListener('click', () => setMode(chip.dataset.mode === 'timed'));
+    });
+
+    $$('#cdOptions .chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        S.seconds = Number(chip.dataset.seconds);
+        renderMode();
+        saveSettings();
+      });
+    });
+
     $('#startBtn').addEventListener('click', () => startTest(null));
 
     $('#quitBtn').addEventListener('click', handleQuit);
@@ -583,6 +710,7 @@
     stopTimer();
     clearTimeout(S.advanceTimer);
     S.advanceTimer = null;
+    stopCountdown();
     show('setup');
     renderHistory();
     toast('已退出本次测验');
@@ -619,6 +747,7 @@
   renderLevels();
   renderCountChips();
   renderTypes();
+  renderMode();
   renderHistory();
   bindEvents();
 })();

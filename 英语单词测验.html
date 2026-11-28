@@ -248,6 +248,13 @@ html[data-theme="light"] .ic-moon { display: none; }
 .custom-chip input[type="number"] { -moz-appearance: textfield; }
 .custom-chip:focus-within { border-color: rgba(109, 124, 246, 0.7); }
 
+.cd-options { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.cd-options-label { font-size: 12.5px; color: var(--muted); }
+.cd-options .chip { height: 34px; padding: 0 14px; font-size: 13px; }
+
+.type-row.disabled { opacity: 0.45; }
+.type-row.disabled .switch { cursor: not-allowed; }
+
 .type-list { display: flex; flex-direction: column; }
 
 .type-row {
@@ -362,6 +369,28 @@ html[data-theme="light"] .ic-moon { display: none; }
   background: linear-gradient(90deg, #6d7cf6, #3ec8c0);
   transition: width 0.35s cubic-bezier(0.2, 0.7, 0.3, 1);
 }
+
+.cd-row { display: flex; align-items: center; gap: 8px; margin-top: 7px; }
+.cd-label { flex: none; font-size: 11.5px; color: var(--muted); }
+.cd-track { flex: 1; height: 4px; border-radius: 999px; background: var(--ring-track); overflow: hidden; }
+.cd-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f0b429, #f97316);
+  transition: width 0.1s linear;
+}
+.cd-num {
+  flex: none;
+  min-width: 40px;
+  text-align: right;
+  font-size: 11.5px;
+  color: var(--warn);
+  font-variant-numeric: tabular-nums;
+}
+.cd-row.danger .cd-fill { background: linear-gradient(90deg, #ef5b5b, #f97316); }
+.cd-row.danger .cd-num { color: var(--bad); }
 
 .score-pill {
   flex: none;
@@ -699,6 +728,25 @@ html[data-theme="light"] .q-badge { color: #4a58c9; }
 
     <div class="panel">
       <div class="panel-head">
+        <h2>测试模式</h2>
+        <span class="panel-note">限时模式只考选择题</span>
+      </div>
+      <div class="chips" id="modeChips">
+        <button class="chip" data-mode="normal">普通</button>
+        <button class="chip" data-mode="timed">限时</button>
+      </div>
+      <div class="cd-options hidden" id="cdOptions">
+        <span class="cd-options-label">每题倒计时</span>
+        <div class="chips">
+          <button class="chip" data-seconds="5">5 秒</button>
+          <button class="chip" data-seconds="7">7 秒</button>
+          <button class="chip" data-seconds="10">10 秒</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
         <h2>题型</h2>
         <span class="panel-note">可多选，轮流出现</span>
       </div>
@@ -741,6 +789,11 @@ html[data-theme="light"] .q-badge { color: #4a58c9; }
           <span class="timer" id="timer">00:00</span>
         </div>
         <div class="progress"><i id="progressFill"></i></div>
+        <div class="cd-row hidden" id="cdRow">
+          <span class="cd-label">倒计时</span>
+          <div class="cd-track"><i class="cd-fill" id="cdFill"></i></div>
+          <span class="cd-num" id="cdNum">7.0s</span>
+        </div>
       </div>
       <span class="score-pill" id="scorePill">✓ 0</span>
     </div>
@@ -1073,6 +1126,9 @@ window.VOCAB = {"generatedAt":"2026-11-28","source":"https://github.com/KyleBing
     count: 20,
     customCount: false,
     types: ['cn2en', 'en2cn', 'spell'],
+    timed: false,
+    seconds: 7,
+    prevTypes: null,
     questions: [],
     idx: 0,
     answers: [],
@@ -1080,6 +1136,8 @@ window.VOCAB = {"generatedAt":"2026-11-28","source":"https://github.com/KyleBing
     startedAt: 0,
     timerId: null,
     advanceTimer: null,
+    cdTimer: null,
+    cdEnd: 0,
   };
 
   /* ---------------- 工具 ---------------- */
@@ -1133,9 +1191,24 @@ window.VOCAB = {"generatedAt":"2026-11-28","source":"https://github.com/KyleBing
       const t = s.types.filter((x) => TYPE_ORDER.includes(x));
       if (t.length) S.types = t;
     }
+    if (s.timed) {
+      S.timed = true;
+      S.prevTypes = S.types.slice();
+      S.types = S.types.filter((t) => t !== 'spell');
+      if (!S.types.length) S.types = ['cn2en', 'en2cn'];
+    }
+    if ([5, 7, 10].includes(s.seconds)) S.seconds = s.seconds;
   }
   function saveSettings() {
-    saveJSON(KEY_SETTINGS, { level: S.level, count: S.count, customCount: S.customCount, types: S.types });
+    saveJSON(KEY_SETTINGS, {
+      level: S.level,
+      count: S.count,
+      customCount: S.customCount,
+      // 限时模式下 S.types 不含拼写,这里保存用户完整的题型偏好
+      types: S.timed && S.prevTypes ? S.prevTypes : S.types,
+      timed: S.timed,
+      seconds: S.seconds,
+    });
   }
   function loadHistory() {
     const h = loadJSON(KEY_HISTORY, []);
@@ -1191,6 +1264,37 @@ window.VOCAB = {"generatedAt":"2026-11-28","source":"https://github.com/KyleBing
     });
   }
 
+  function renderMode() {
+    $$('#modeChips .chip').forEach((c) => {
+      c.classList.toggle('active', c.dataset.mode === (S.timed ? 'timed' : 'normal'));
+    });
+    $('#cdOptions').classList.toggle('hidden', !S.timed);
+    $$('#cdOptions .chip').forEach((c) => {
+      c.classList.toggle('active', Number(c.dataset.seconds) === S.seconds);
+    });
+    const spell = document.querySelector('.switch[data-type="spell"]');
+    if (spell) {
+      spell.disabled = S.timed;
+      spell.closest('.type-row').classList.toggle('disabled', S.timed);
+    }
+  }
+
+  function setMode(timed) {
+    if (timed === S.timed) return;
+    if (timed) {
+      S.prevTypes = S.types.slice();
+      S.types = S.types.filter((t) => t !== 'spell');
+      if (!S.types.length) S.types = ['cn2en', 'en2cn'];
+      S.timed = true;
+    } else {
+      S.timed = false;
+      if (S.prevTypes && S.prevTypes.length) S.types = S.prevTypes.slice();
+    }
+    renderMode();
+    renderTypes();
+    saveSettings();
+  }
+
   function renderHistory() {
     const line = $('#historyLine');
     const hist = loadHistory();
@@ -1221,10 +1325,15 @@ window.VOCAB = {"generatedAt":"2026-11-28","source":"https://github.com/KyleBing
       return;
     }
     const count = fixedWords && fixedWords.length ? fixedWords.length : S.count;
+    let types = S.types.slice();
+    if (S.timed) {
+      types = types.filter((t) => t !== 'spell');
+      if (!types.length) types = ['cn2en', 'en2cn'];
+    }
     const questions = C.buildTest({
       level: S.level,
       count: count,
-      types: S.types,
+      types: types,
       fixedWords: fixedWords || null,
     });
     if (!questions.length) {
@@ -1237,6 +1346,7 @@ window.VOCAB = {"generatedAt":"2026-11-28","source":"https://github.com/KyleBing
     S.revealed = false;
     S.startedAt = performance.now();
     clearTimeout(S.advanceTimer);
+    stopCountdown();
     show('quiz');
     startTimer();
     renderQuestion();
@@ -1265,6 +1375,7 @@ window.VOCAB = {"generatedAt":"2026-11-28","source":"https://github.com/KyleBing
     S.revealed = false;
     clearTimeout(S.advanceTimer);
     S.advanceTimer = null;
+    stopCountdown();
 
     $('#qCounter').textContent = `${S.idx + 1} / ${S.questions.length}`;
     $('#progressFill').style.width = `${(S.idx / S.questions.length) * 100}%`;
@@ -1315,6 +1426,13 @@ window.VOCAB = {"generatedAt":"2026-11-28","source":"https://github.com/KyleBing
     card.style.animation = 'none';
     void card.offsetWidth;
     card.style.animation = '';
+
+    if (S.timed && (q.type === 'cn2en' || q.type === 'en2cn')) {
+      startCountdown();
+    } else {
+      stopCountdown();
+      $('#cdRow').classList.add('hidden');
+    }
   }
 
   function buildOptions(q) {
@@ -1340,6 +1458,7 @@ window.VOCAB = {"generatedAt":"2026-11-28","source":"https://github.com/KyleBing
     if (S.revealed) return;
     const q = S.questions[S.idx];
     S.revealed = true;
+    stopCountdown();
     const correct = i === q.answerIndex;
     $$('#options .option').forEach((btn, idx) => {
       btn.classList.add('locked');
@@ -1400,7 +1519,54 @@ window.VOCAB = {"generatedAt":"2026-11-28","source":"https://github.com/KyleBing
     }, ms);
   }
 
+  /* ---- 限时模式 ---- */
+  function startCountdown() {
+    stopCountdown();
+    const total = S.seconds * 1000;
+    S.cdEnd = performance.now() + total;
+    const row = $('#cdRow');
+    const fill = $('#cdFill');
+    const num = $('#cdNum');
+    row.classList.remove('hidden', 'danger');
+    const tick = () => {
+      const left = Math.max(0, S.cdEnd - performance.now());
+      fill.style.width = ((left / total) * 100).toFixed(1) + '%';
+      num.textContent = (left / 1000).toFixed(1) + 's';
+      row.classList.toggle('danger', left <= 2000);
+      if (left <= 0) {
+        stopCountdown();
+        timeUp();
+      }
+    };
+    tick();
+    S.cdTimer = setInterval(tick, 100);
+  }
+
+  function stopCountdown() {
+    if (S.cdTimer) clearInterval(S.cdTimer);
+    S.cdTimer = null;
+  }
+
+  function timeUp() {
+    if (S.revealed) return;
+    const q = S.questions[S.idx];
+    if (!q) return;
+    S.revealed = true;
+    S.answers.push({ type: q.type, word: q.word, given: '（超时）', correct: false });
+    $$('#options .option').forEach((btn, idx) => {
+      btn.classList.add('locked');
+      if (idx === q.answerIndex) btn.classList.add('correct');
+      else btn.classList.add('dim');
+    });
+    $('#options').classList.add('locked');
+    updateScore();
+    $('#hintLine').textContent = '⏱ 超时，按 Enter 继续';
+    toast('超时了');
+    scheduleAdvance(1500);
+  }
+
   function nextQuestion() {
+    stopCountdown();
     if (S.advanceTimer) {
       clearTimeout(S.advanceTimer);
       S.advanceTimer = null;
@@ -1416,6 +1582,7 @@ window.VOCAB = {"generatedAt":"2026-11-28","source":"https://github.com/KyleBing
 
   function finish() {
     stopTimer();
+    stopCountdown();
     const elapsedMs = performance.now() - S.startedAt;
     $('#progressFill').style.width = '100%';
     const stats = C.summarize(S.answers, elapsedMs);
@@ -1435,7 +1602,8 @@ window.VOCAB = {"generatedAt":"2026-11-28","source":"https://github.com/KyleBing
 
     const titles = pct >= 90 ? '太强了 🎉' : pct >= 70 ? '不错，继续保持' : pct >= 50 ? '还需巩固' : '从头再来一轮';
     $('#resTitle').textContent = titles;
-    $('#resSub').textContent = `${LEVELS[S.level].name}词库 · ${stats.total} 题`;
+    $('#resSub').textContent =
+      `${LEVELS[S.level].name}词库 · ${stats.total} 题` + (S.timed ? ` · 限时 ${S.seconds}s/题` : '');
     $('#statCorrect').textContent = `${stats.correct}/${stats.total}`;
     $('#statTime').textContent = fmtTime(stats.elapsedMs);
     $('#statAvg').textContent = (stats.avgMs / 1000).toFixed(1) + 's';
@@ -1569,6 +1737,18 @@ window.VOCAB = {"generatedAt":"2026-11-28","source":"https://github.com/KyleBing
       });
     });
 
+    $$('#modeChips .chip').forEach((chip) => {
+      chip.addEventListener('click', () => setMode(chip.dataset.mode === 'timed'));
+    });
+
+    $$('#cdOptions .chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        S.seconds = Number(chip.dataset.seconds);
+        renderMode();
+        saveSettings();
+      });
+    });
+
     $('#startBtn').addEventListener('click', () => startTest(null));
 
     $('#quitBtn').addEventListener('click', handleQuit);
@@ -1629,6 +1809,7 @@ window.VOCAB = {"generatedAt":"2026-11-28","source":"https://github.com/KyleBing
     stopTimer();
     clearTimeout(S.advanceTimer);
     S.advanceTimer = null;
+    stopCountdown();
     show('setup');
     renderHistory();
     toast('已退出本次测验');
@@ -1665,6 +1846,7 @@ window.VOCAB = {"generatedAt":"2026-11-28","source":"https://github.com/KyleBing
   renderLevels();
   renderCountChips();
   renderTypes();
+  renderMode();
   renderHistory();
   bindEvents();
 })();

@@ -228,6 +228,13 @@ html[data-theme="light"] .ic-moon { display: none; }
 .custom-chip input[type="number"] { -moz-appearance: textfield; }
 .custom-chip:focus-within { border-color: rgba(109, 124, 246, 0.7); }
 
+.cd-options { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.cd-options-label { font-size: 12.5px; color: var(--muted); }
+.cd-options .chip { height: 34px; padding: 0 14px; font-size: 13px; }
+
+.type-row.disabled { opacity: 0.45; }
+.type-row.disabled .switch { cursor: not-allowed; }
+
 .type-list { display: flex; flex-direction: column; }
 
 .type-row {
@@ -342,6 +349,28 @@ html[data-theme="light"] .ic-moon { display: none; }
   background: linear-gradient(90deg, #6d7cf6, #3ec8c0);
   transition: width 0.35s cubic-bezier(0.2, 0.7, 0.3, 1);
 }
+
+.cd-row { display: flex; align-items: center; gap: 8px; margin-top: 7px; }
+.cd-label { flex: none; font-size: 11.5px; color: var(--muted); }
+.cd-track { flex: 1; height: 4px; border-radius: 999px; background: var(--ring-track); overflow: hidden; }
+.cd-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f0b429, #f97316);
+  transition: width 0.1s linear;
+}
+.cd-num {
+  flex: none;
+  min-width: 40px;
+  text-align: right;
+  font-size: 11.5px;
+  color: var(--warn);
+  font-variant-numeric: tabular-nums;
+}
+.cd-row.danger .cd-fill { background: linear-gradient(90deg, #ef5b5b, #f97316); }
+.cd-row.danger .cd-num { color: var(--bad); }
 
 .score-pill {
   flex: none;

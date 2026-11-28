@@ -68,6 +68,14 @@ const harness = (cfg) => `
 
   setTimeout(function () {
     if (cfg.theme) document.documentElement.dataset.theme = cfg.theme;
+    if (cfg.timed) {
+      var mode = document.querySelector('#modeChips .chip[data-mode="timed"]');
+      if (mode) mode.click();
+      if (cfg.seconds) {
+        var sec = document.querySelector('#cdOptions .chip[data-seconds="' + cfg.seconds + '"]');
+        if (sec) sec.click();
+      }
+    }
     if (cfg.count) {
       var chip = document.querySelector('.chip[data-count="' + cfg.count + '"]');
       if (chip) chip.click();
@@ -123,6 +131,7 @@ const pages = {
     cfg: { types: ['cn2en', 'en2cn', 'spell'], count: 10, auto: true, theme: 'light' },
   },
   'preview-mobile.html': { cfg: { count: 10, theme: 'dark' } },
+  'preview-timed-mode.html': { cfg: { timed: true, seconds: 7, count: 10, theme: 'dark' } },
   'preview-mobile-setup.html': { cfg: { count: 10, theme: 'light', start: false } },
   'preview-debug.html': { cfg: { types: ['cn2en'], count: 10, debug: true, theme: 'dark' } },
 };

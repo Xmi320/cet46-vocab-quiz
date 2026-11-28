@@ -83,6 +83,25 @@
 
     <div class="panel">
       <div class="panel-head">
+        <h2>测试模式</h2>
+        <span class="panel-note">限时模式只考选择题</span>
+      </div>
+      <div class="chips" id="modeChips">
+        <button class="chip" data-mode="normal">普通</button>
+        <button class="chip" data-mode="timed">限时</button>
+      </div>
+      <div class="cd-options hidden" id="cdOptions">
+        <span class="cd-options-label">每题倒计时</span>
+        <div class="chips">
+          <button class="chip" data-seconds="5">5 秒</button>
+          <button class="chip" data-seconds="7">7 秒</button>
+          <button class="chip" data-seconds="10">10 秒</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
         <h2>题型</h2>
         <span class="panel-note">可多选，轮流出现</span>
       </div>
@@ -125,6 +144,11 @@
           <span class="timer" id="timer">00:00</span>
         </div>
         <div class="progress"><i id="progressFill"></i></div>
+        <div class="cd-row hidden" id="cdRow">
+          <span class="cd-label">倒计时</span>
+          <div class="cd-track"><i class="cd-fill" id="cdFill"></i></div>
+          <span class="cd-num" id="cdNum">7.0s</span>
+        </div>
       </div>
       <span class="score-pill" id="scorePill">✓ 0</span>
     </div>
