@@ -42,27 +42,9 @@ const BOOKS = {
   ielts: ['IELTS_2', 'IELTS_3'],
 };
 
-// "高中及以下"教材词书(简易格式,只需要词形):高中 + 初中 + 小学
-const BASIC_BOOKS = [
-  // 高中(人教版 必修/选修、北师大版、通用高中)
-  ...Array.from({ length: 11 }, (_, i) => `PEPGaoZhong_${i + 1}`),
-  ...Array.from({ length: 11 }, (_, i) => `BeiShiGaoZhong_${i + 1}`),
-  'GaoZhong_2',
-  'GaoZhong_3',
-  // 初中(人教版、外研社、通用初中)
-  'ChuZhong_2',
-  'ChuZhong_3',
-  'PEPChuZhong7_1', 'PEPChuZhong7_2',
-  'PEPChuZhong8_1', 'PEPChuZhong8_2',
-  'PEPChuZhong9_1',
-  'WaiYanSheChuZhong_1', 'WaiYanSheChuZhong_2', 'WaiYanSheChuZhong_3',
-  'WaiYanSheChuZhong_4', 'WaiYanSheChuZhong_5', 'WaiYanSheChuZhong_6',
-  // 小学(人教版 3-6 年级)
-  'PEPXiaoXue3_1', 'PEPXiaoXue3_2',
-  'PEPXiaoXue4_1', 'PEPXiaoXue4_2',
-  'PEPXiaoXue5_1', 'PEPXiaoXue5_2',
-  'PEPXiaoXue6_1', 'PEPXiaoXue6_2',
-];
+// "高中及以下"过滤集:高考 3500 大纲词汇
+// GaoZhong_2(约 3665 词,高考核心词汇) + GaoZhong_3(约 2337 词,补充/拓展)
+const BASIC_BOOKS = ['GaoZhong_2', 'GaoZhong_3'];
 
 const POS_MAP = {
   n: 'n.', v: 'v.', vt: 'vt.', vi: 'vi.', adj: 'adj.', a: 'adj.', adv: 'adv.',
@@ -186,6 +168,7 @@ const seen = {};
 const stats = {};
 for (const level of Object.keys(BOOKS)) {
   seen[level] = new Map();
+  const uniqueAll = new Set();
   let raw = 0, noChinese = 0, basicRemoved = 0, invalid = 0;
   for (const book of BOOKS[level]) {
     const list = await download(book, 'book-json-full-formatted');
@@ -198,6 +181,7 @@ for (const level of Object.keys(BOOKS)) {
       const t = buildTranslation(c.trans);
       if (!t) { noChinese++; continue; }
       if (new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(t)) continue;
+      uniqueAll.add(key(w));
       if (BASIC.has(key(w))) { basicRemoved++; continue; }
       const p = normalizePhonetic(c.usphone) || normalizePhonetic(c.ukphone) || normalizePhonetic(c.phone);
       const k = key(w);
@@ -210,7 +194,7 @@ for (const level of Object.keys(BOOKS)) {
       seen[level].set(k, { w, p, t });
     }
   }
-  stats[level] = { raw, basicRemoved, noChinese, invalid, kept: seen[level].size };
+  stats[level] = { raw, uniqueBefore: uniqueAll.size, basicRemoved, noChinese, invalid, kept: seen[level].size };
 }
 
 // 3. 六级剔除四级词,保证两个池子不重复
@@ -244,7 +228,8 @@ writeFileSync(new URL('../vocab-data.js', import.meta.url), js, 'utf8');
 
 console.log('\n统计:');
 for (const [level, s] of Object.entries(stats)) {
-  console.log(`  ${level.padEnd(6)} 原始 ${String(s.raw).padStart(5)} → 剔除高中及以下 ${String(s.basicRemoved).padStart(4)} → 最终 ${String(s.final).padStart(4)}` +
+  const uniqueRemoved = s.uniqueBefore - s.kept;
+  console.log(`  ${level.padEnd(6)} 唯一词 ${String(s.uniqueBefore).padStart(4)} → 剔除高中及以下 ${String(uniqueRemoved).padStart(4)} → 最终 ${String(s.final).padStart(4)}` +
     `（无中文释义 ${s.noChinese}，无效 ${s.invalid}）`);
 }
 console.log(`  六级另剔除四级重复词 ${movedCet6} 个`);
