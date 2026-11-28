@@ -11,6 +11,11 @@ desktop.ini
 
 # 预览与临时文件
 preview-*.html
+preview-measure.html
 probe.html
 shot-*.png
+measure-*.txt
 anchor.txt
+
+# 词书下载缓存（体积大，可重新下载）
+tools/.cache/

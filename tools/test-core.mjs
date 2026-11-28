@@ -24,7 +24,7 @@ const combos = [
   ['cn2en', 'en2cn', 'spell'],
 ];
 
-for (const level of ['cet4', 'cet6']) {
+for (const level of ['cet4', 'cet6', 'ielts']) {
   const pool = C.getPool(level);
   console.log(`\n[${level}] 词条 ${pool.all.length} · 可拼写 ${pool.spell.length}`);
   for (const count of [5, 10, 20, 50, 100]) {

@@ -58,7 +58,7 @@
 
   function setData(raw) {
     for (const key of Object.keys(pools)) delete pools[key];
-    for (const level of ['cet4', 'cet6']) {
+    for (const level of ['cet4', 'cet6', 'ielts']) {
       const list = (raw && raw[level]) || [];
       const all = [];
       const spell = [];

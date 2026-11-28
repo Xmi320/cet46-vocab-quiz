@@ -28,6 +28,6 @@ if (/src="(vocab-data|quiz-core|app)\.js"|href="style\.css"/.test(inlined)) {
   process.exit(1);
 }
 
-const out = '四六级单词测验.html';
+const out = '英语单词测验.html';
 writeFileSync(out, inlined, 'utf8');
 console.log(`已生成 ${out} · ${(Buffer.byteLength(inlined) / 1024).toFixed(0)} KB`);

@@ -9,6 +9,7 @@
   const LEVELS = {
     cet4: { name: '四级', full: 'CET-4' },
     cet6: { name: '六级', full: 'CET-6' },
+    ielts: { name: '雅思', full: 'IELTS' },
   };
   const TYPE_ORDER = ['cn2en', 'en2cn', 'spell'];
   const KEY_SETTINGS = 'vocabQuiz.settings.v1';
@@ -123,8 +124,10 @@
     $$('.level-btn').forEach((b) => b.classList.toggle('active', b.dataset.level === S.level));
     const pool = C.getPool(S.level);
     $('#poolNote').textContent = `${LEVELS[S.level].name}词库 · 共 ${pool.all.length} 词`;
-    $('#countCet4').textContent = `${C.getPool('cet4').all.length} 词`;
-    $('#countCet6').textContent = `${C.getPool('cet6').all.length} 词`;
+    Object.keys(LEVELS).forEach((lv) => {
+      const el = $('#count' + lv.charAt(0).toUpperCase() + lv.slice(1));
+      if (el) el.textContent = `${C.getPool(lv).all.length} 词`;
+    });
   }
 
   function renderCountChips() {

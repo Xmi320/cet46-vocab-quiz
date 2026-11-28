@@ -145,14 +145,14 @@ html[data-theme="light"] .ic-moon { display: none; }
 .panel-head h2 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: 0.3px; }
 .panel-note { font-size: 12.5px; color: var(--muted); }
 
-.level-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.level-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 
 .level-btn {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 3px;
-  padding: 15px 16px;
+  padding: 14px 13px;
   border-radius: 16px;
   border: 1px solid var(--line);
   background: var(--elev);
@@ -162,9 +162,9 @@ html[data-theme="light"] .ic-moon { display: none; }
   transition: 0.18s;
 }
 .level-btn:hover { transform: translateY(-1px); border-color: rgba(109, 124, 246, 0.5); }
-.level-btn .lv-name { font-size: 17px; font-weight: 650; }
-.level-btn .lv-desc { font-size: 12px; color: var(--muted); letter-spacing: 0.6px; }
-.level-btn .lv-count { font-size: 12px; color: var(--accent2); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.level-btn .lv-name { font-size: 16.5px; font-weight: 650; padding-right: 18px; }
+.level-btn .lv-desc { font-size: 11.5px; color: var(--muted); letter-spacing: 0.6px; }
+.level-btn .lv-count { font-size: 11.5px; color: var(--accent2); margin-top: 2px; font-variant-numeric: tabular-nums; }
 
 .level-btn.active {
   border-color: rgba(109, 124, 246, 0.9);
@@ -174,16 +174,16 @@ html[data-theme="light"] .ic-moon { display: none; }
 .level-btn.active::after {
   content: "✓";
   position: absolute;
-  top: 12px;
-  right: 14px;
-  width: 20px;
-  height: 20px;
+  top: 10px;
+  right: 10px;
+  width: 18px;
+  height: 18px;
   display: grid;
   place-items: center;
   border-radius: 50%;
   background: linear-gradient(135deg, #6d7cf6, #3ec8c0);
   color: #fff;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
 }
 
@@ -594,8 +594,11 @@ html[data-theme="light"] .q-badge { color: #4a58c9; }
 @media (max-width: 560px) {
   body { padding: 18px 12px 44px; }
   .question-card { padding: 20px 16px 18px; border-radius: 19px; }
-  .level-grid { gap: 10px; }
-  .level-btn { padding: 13px; }
+  .level-grid { gap: 8px; }
+  .level-btn { padding: 11px 10px; border-radius: 14px; }
+  .level-btn .lv-name { font-size: 15px; padding-right: 14px; }
+  .level-btn .lv-desc { font-size: 10.5px; }
+  .level-btn .lv-count { font-size: 10.5px; }
   .option { padding: 13px 13px; font-size: 15px; }
   .option .val.eng { font-size: 16.5px; }
   .hud { gap: 10px; }
