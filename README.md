@@ -61,6 +61,39 @@
 
 > 早先版本用过"四套教材并集"（6100 词）作为过滤集，覆盖过宽，会把 `abstract`、`abruptly` 这类四六级词也剔掉，因此改为只按高考大纲过滤。
 
+## 安卓版（APK）
+
+打包好的安装包在 `dist/android/英语测试.apk`，约 0.25 MB。
+
+| 项目 | 值 |
+| --- | --- |
+| 包名 | `com.xmi.englishtest` |
+| 版本 | 1.0 |
+| 最低系统 | Android 5.0（建议 Android 7.0+，WebView 需较新） |
+| 权限 | 无（完全离线，不联网） |
+| 签名 | 自签名（v1 + v2 + v3），非商店渠道需允许"未知来源" |
+
+安装方式：把 APK 传到手机（数据线 / 微信 / QQ / 网盘），点击安装，按提示允许安装未知来源应用。
+
+实现方式：原生 Activity + 系统 WebView，把单文件版网页内联进 `assets/index.html`，用 `loadDataWithBaseURL` 以固定 https 源加载（保证 localStorage 可用）。
+
+重新打包：
+
+```bash
+# 1. 生成网页版
+node tools/bundle.mjs
+
+# 2. 下载 Android SDK 组件（build-tools 34 + platform 34，约 116 MB）
+node tools/android/fetch-sdk.mjs
+
+# 3. 构建并签名 APK（需要 JDK 21，此处使用 Android Studio 自带的 JDK）
+#    由于脚本含中文，Windows PowerShell 5.1 请用下面的方式执行
+$code = [System.IO.File]::ReadAllText("tools\android\build-apk.ps1", [System.Text.Encoding]::UTF8)
+Invoke-Expression $code
+```
+
+> 证书在 `tools/android/release.keystore`（密码 `englishtest2026`）。升级已安装应用必须用同一个证书，请勿删除。
+
 ## 项目结构
 
 ```

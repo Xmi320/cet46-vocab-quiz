@@ -26,3 +26,11 @@ dist/
 
 # npm 缓存
 .npm-cache/
+
+# 签名证书（私钥，切勿提交）
+tools/android/release.keystore
+*.keystore
+*.jks
+
+# Android 构建时从 英语测试.html 复制生成
+tools/android/app/assets/
