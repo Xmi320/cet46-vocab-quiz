@@ -7,6 +7,21 @@ const fs = require('node:fs');
 app.disableHardwareAcceleration();
 app.commandLine.appendSwitch('no-sandbox');
 
+// 重要:用户数据目录必须用 ASCII 路径。
+// 默认值来自 app.setName('英语测试'),会变成 %APPDATA%\英语测试,
+// 而 Electron 在中文 profile 路径上会以 0xc0000005 崩溃。
+const ASCII_DATA_DIR = path.join(
+  process.env.LOCALAPPDATA || app.getPath('appData'),
+  'EnglishTest'
+);
+try {
+  fs.mkdirSync(ASCII_DATA_DIR, { recursive: true });
+} catch (e) {}
+app.setPath('userData', ASCII_DATA_DIR);
+try {
+  app.setPath('sessionData', ASCII_DATA_DIR);
+} catch (e) {}
+
 app.setName('英语测试');
 
 const APP_TITLE = '英语测试';
