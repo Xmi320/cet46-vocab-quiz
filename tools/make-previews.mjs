@@ -143,7 +143,7 @@ for (const [name, { cfg }] of Object.entries(pages)) {
 
 // 单文件版(内联了全部资源)也跑一遍,确认打包没破坏任何东西
 try {
-  const bundleSrc = readFileSync('英语单词测验.html', 'utf8');
+  const bundleSrc = readFileSync('英语测试.html', 'utf8');
   const bcfg = { types: ['en2cn'], count: 10, theme: 'dark' };
   writeFileSync(
     'preview-bundle.html',

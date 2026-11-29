@@ -1,0 +1,9 @@
+{
+  "name": "english-test",
+  "productName": "英语测试",
+  "version": "1.0.0",
+  "private": true,
+  "description": "英语测试 · 四六级 / 雅思 单词测验（离线）",
+  "main": "main.js",
+  "author": "Xmi320"
+}

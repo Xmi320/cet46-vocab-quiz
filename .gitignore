@@ -19,3 +19,10 @@ anchor.txt
 
 # 词书下载缓存（体积大，可重新下载）
 tools/.cache/
+
+# 桌面应用构建中间产物 / 打包输出（体积大，用 tools/build-app.mjs 重新生成）
+tools/.build/
+dist/
+
+# npm 缓存
+.npm-cache/

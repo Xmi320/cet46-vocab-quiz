@@ -1,4 +1,4 @@
-# 英语单词测验 · 四六级 / 雅思
+# 英语测试 · 四六级 / 雅思
 
 一个纯前端、完全离线的英语单词自测应用：单文件 HTML，双击即用，无需安装、无需联网、无需后端。
 
@@ -40,7 +40,7 @@
 
 ## 使用
 
-直接双击打开 `英语单词测验.html` 即可（Chrome / Edge / Firefox / Safari 均可）。
+直接双击打开 `英语测试.html` 即可（Chrome / Edge / Firefox / Safari 均可）。
 
 这个单文件内部已经内联了词库、样式与全部逻辑，可以随意拷贝到 U 盘或手机浏览器离线使用。
 
@@ -64,7 +64,7 @@
 ## 项目结构
 
 ```
-├── 英语单词测验.html       # 发布版：内联全部资源，双击即用
+├── 英语测试.html           # 网页版：内联全部资源，双击即用
 ├── index.html              # 开发版页面
 ├── style.css               # 样式（深/浅色主题、响应式）
 ├── app.js                  # 界面与交互逻辑
@@ -75,7 +75,45 @@
     ├── build-vocab.mjs     # 抓取词书 → 过滤基础词 → 生成 vocab-data.js
     ├── test-core.mjs       # 出题逻辑校验（题量、选项、题型分布等）
     ├── bundle.mjs          # 打包成单文件 HTML
-    └── make-previews.mjs   # 生成自动化预览页（截图用）
+    ├── build-app.mjs       # 组装桌面版（Electron 运行时 + 页面）
+    ├── download-electron.mjs # 下载 Electron 发行包
+    ├── make-icon.mjs       # 生成应用图标
+    ├── make-previews.mjs   # 生成自动化预览页（截图用）
+    └── electron/           # 桌面版外壳（main.js / 启动器 / 图标）
+```
+
+## 桌面版（Windows）
+
+打包好的应用在 `dist/英语测试/` 下，约 311 MB：
+
+```
+dist/英语测试/
+├── 英语测试.exe        # 双击启动（原生启动器）
+├── core.exe           # Electron 运行时
+├── resources/app/     # 页面 + 壳代码
+└── 使用说明.txt
+```
+
+- 整个文件夹可以整体移动或拷到 U 盘，`英语测试.exe` 与 `core.exe` 必须放在同一目录。
+- 启动器会带上 `--no-sandbox --disable-gpu`：这是纯离线单窗口应用，不需要 Chromium 沙箱和 GPU 加速，可兼容老机器、虚拟机与受限环境。
+- 用户数据（历史成绩、设置）保存在 `%APPDATA%\英语测试`。
+
+重新打包：
+
+```bash
+# 1. 生成网页版（桌面版会把这个文件作为 index.html）
+node tools/bundle.mjs
+
+# 2. 下载 Electron 发行包（约 151 MB，解压到 tools/.build）
+node tools/download-electron.mjs tools/.build/electron.zip
+Expand-Archive tools/.build/electron.zip tools/.build/electron-dist -Force
+
+# 3. 生成图标（需要 Chrome）与启动器（需要 .NET Framework 的 csc.exe）
+node tools/make-icon.mjs tools/electron/icon.png tools/electron/icon.ico
+csc /target:winexe /out:tools/electron/launcher.exe /win32icon:tools/electron/icon.ico /r:System.Windows.Forms.dll tools/electron/Launcher.cs
+
+# 4. 组装应用目录
+node tools/build-app.mjs
 ```
 
 ## 本地开发与构建
@@ -89,7 +127,7 @@ node tools/build-vocab.mjs
 # 校验出题逻辑
 node tools/test-core.mjs
 
-# 打包成单文件 英语单词测验.html
+# 打包成单文件 英语测试.html
 node tools/bundle.mjs
 ```
 
