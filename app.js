@@ -34,6 +34,7 @@
     idx: 0,
     answers: [],
     revealed: false,
+    revealedAt: 0,
     startedAt: 0,
     timerId: null,
     advanceTimer: null,
@@ -359,6 +360,7 @@
     if (S.revealed) return;
     const q = S.questions[S.idx];
     S.revealed = true;
+    S.revealedAt = performance.now();
     stopCountdown();
     const correct = i === q.answerIndex;
     $$('#options .option').forEach((btn, idx) => {
@@ -370,7 +372,7 @@
     $('#options').classList.add('locked');
     S.answers.push({ type: q.type, word: q.word, given: q.options[i], correct });
     updateScore();
-    $('#hintLine').textContent = '按 Enter 继续';
+    $('#hintLine').textContent = '点击任意位置或按 Enter 继续';
     scheduleAdvance(correct ? 900 : 1800);
   }
 
@@ -381,6 +383,7 @@
     const value = giveUp ? '' : input.value;
     const correct = !giveUp && C.checkSpelling(value, q.word.w);
     S.revealed = true;
+    S.revealedAt = performance.now();
 
     input.disabled = true;
     $('#checkBtn').disabled = true;
@@ -409,7 +412,7 @@
     const given = giveUp ? '（未作答）' : (String(value || '').trim() || '（未作答）');
     S.answers.push({ type: 'spell', word: q.word, given, correct });
     updateScore();
-    $('#hintLine').textContent = '按 Enter 继续';
+    $('#hintLine').textContent = '点击任意位置或按 Enter 继续';
   }
 
   function scheduleAdvance(ms) {
@@ -453,6 +456,7 @@
     const q = S.questions[S.idx];
     if (!q) return;
     S.revealed = true;
+    S.revealedAt = performance.now();
     S.answers.push({ type: q.type, word: q.word, given: '（超时）', correct: false });
     $$('#options .option').forEach((btn, idx) => {
       btn.classList.add('locked');
@@ -461,7 +465,7 @@
     });
     $('#options').classList.add('locked');
     updateScore();
-    $('#hintLine').textContent = '⏱ 超时，按 Enter 继续';
+    $('#hintLine').textContent = '⏱ 超时，点击任意位置或按 Enter 继续';
     toast('超时了');
     scheduleAdvance(1500);
   }
@@ -685,6 +689,15 @@
     });
 
     document.addEventListener('keydown', handleKeydown);
+
+    // 手机上没法按 Enter:判分后点击屏幕任意位置进入下一题
+    $('#screen-quiz').addEventListener('click', (e) => {
+      if (!S.revealed) return;
+      // 刚判分的那一下点击(选选项/点检查)不要立刻跳过反馈
+      if (performance.now() - S.revealedAt < 350) return;
+      if (e.target.closest('#quitBtn')) return;
+      nextQuestion();
+    });
   }
 
   let quitArmed = false;
